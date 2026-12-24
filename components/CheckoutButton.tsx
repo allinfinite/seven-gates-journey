@@ -73,7 +73,7 @@ export default function CheckoutButton() {
       </button>
       <p className="checkout-note" aria-live="polite">
         {available ? (testMode ? 'Test mode only — no real payment or purchase.' : hostedUrl ? 'Secure checkout on Stripe · Private download links by email' : 'One-time payment · Applicable taxes shown at secure checkout') :
-          status === 'unavailable' ? <>The collection is being prepared for release. No payments are being accepted right now. <a href="https://www.dnalevity.com/">Ask about availability.</a></> :
+          status === 'unavailable' ? <>The collection is being prepared for release. No payments are being accepted right now. <a href="https://www.dnalevity.com/#contact">Ask about availability.</a></> :
           'Checking whether checkout is ready.'}
       </p>
       {error && <p className="checkout-error" role="alert">{error}</p>}
