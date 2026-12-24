@@ -28,7 +28,7 @@ const faq = [
   ['How do I listen?', 'Find a comfortable, quiet place. Choose a gate that speaks to what you are exploring, or listen to all seven in order. You can pause and return whenever you wish. Please do not listen during driving or activities requiring your full attention.'],
   ['Is this a religious service or therapy?', 'No. The collection is a devotional and contemplative creative work. Listening does not fulfill formal prayer obligations and is not medical treatment, a promise of healing, or a substitute for professional care.'],
   ['How does the digital purchase work?', 'When checkout is available, one secure payment of $72 USD plus any applicable taxes unlocks the seven downloadable MP3 journeys. Save the files to your computer or phone and listen in a compatible audio player. Your private download links are sent by email after payment confirmation.'],
-  ['What if I have a download problem or a question?', 'Connect with Daniel through his website, DNA Levity, for help with order or access questions. Read the terms and refund policy before purchasing.'],
+  ['What if I have a download problem or a question?', 'Use the contact form for questions about your order, download links or the collection. Read the terms and refund policy before purchasing.'],
 ] as const;
 
 export default function Home() {
@@ -76,7 +76,7 @@ export default function Home() {
       </section>
       <section className="creator-section shell">
         <div className="section-heading"><p className="eyebrow"><span className="eyebrow-line"/> The creator</p><h2>Created by<br/><em>Daniel Levy.</em></h2></div>
-        <div><p className="lead">Seven Gates is a creative exploration of Jewish contemplative practice, traditional music and the cultivation of character.</p><p>Daniel shaped the sequence, musical direction and guided reflections into a unified collection, using AI-assisted narration and music production alongside score-based musical study, careful editing and listening review.</p><p>The seven gates are a thematic interpretation of the sefirot, not a claim to teach an authoritative Kabbalistic practice or replace personal religious guidance.</p><a className="text-link" href="https://www.dnalevity.com/#contact">Connect with Daniel <span aria-hidden="true">↗</span></a></div>
+        <div><p className="lead">Seven Gates is a creative exploration of Jewish contemplative practice, traditional music and the cultivation of character.</p><p>Daniel shaped the sequence, musical direction and guided reflections into a unified collection, using AI-assisted narration and music production alongside score-based musical study, careful editing and listening review.</p><p>The seven gates are a thematic interpretation of the sefirot, not a claim to teach an authoritative Kabbalistic practice or replace personal religious guidance.</p><a className="text-link" href="/contact">Connect with Daniel <span aria-hidden="true">↗</span></a></div>
       </section>
       <section className="listening-section">
         <div className="shell"><div className="section-heading centered"><p className="eyebrow">Your listening practice</p><h2>Set aside a little <em>space.</em></h2></div>
@@ -91,7 +91,7 @@ export default function Home() {
       </section>
       <section id="faq" className="faq-section shell">
         <div className="section-heading"><p className="eyebrow"><span className="eyebrow-line"/> Questions</p><h2>A few things<br/><em>to know.</em></h2></div>
-        <div className="faq-list">{faq.map(([question,answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div>
+        <div className="faq-list">{faq.map(([question,answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}{question === 'What if I have a download problem or a question?' && <> <a className="faq-contact" href="/contact">Contact us.</a></>}</p></details>)}</div>
       </section>
       <section className="closing"><div className="shell"><p className="closing-hebrew" dir="rtl" lang="he">שבעה שערים</p><h2>May the journey continue<br/><em>long after the music ends.</em></h2><a href="#purchase" className="text-link">Explore the complete collection <span aria-hidden="true">↑</span></a></div></section>
     </main>
