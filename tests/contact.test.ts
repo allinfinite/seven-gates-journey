@@ -17,8 +17,10 @@ test("contact transport config fail closed; fixed DNA Levity sender/recipient an
   assert.equal(readContactConfig({...config,MAILGUN_DOMAIN:"evil.test"}),null);
   assert.equal(readContactConfig({...config,MAILGUN_FROM_EMAIL:"reply@evil.test"}),null);
   assert.equal(readContactConfig({...config,MAILGUN_REGION:"other"}),null);
-  assert.equal(readContactConfig(config)?.mailgunEndpoint,"https://api.mailgun.net/v3/mg.dnalevity.com/messages");
-  assert.equal(readContactConfig({...config,MAILGUN_REGION:"eu"})?.mailgunEndpoint,"https://api.eu.mailgun.net/v3/mg.dnalevity.com/messages");
+  const api=readContactConfig(config); assert.ok(api?.transport==="api");
+  assert.equal(api.mailgunEndpoint,"https://api.mailgun.net/v3/mg.dnalevity.com/messages");
+  const eu=readContactConfig({...config,MAILGUN_REGION:"eu"}); assert.ok(eu?.transport==="api");
+  assert.equal(eu.mailgunEndpoint,"https://api.eu.mailgun.net/v3/mg.dnalevity.com/messages");
   assert.equal(CONTACT_RECIPIENT,"me@dnalevity.com");
 });
 test("Turnstile exact origin, action, matching hostname, freshness and success",()=>{
@@ -36,4 +38,13 @@ test("bounded JSON reading rejects oversized streamed and advertised bodies",asy
   await assert.rejects(readBoundedJson(req(JSON.stringify(fixture),{"content-length":String(CONTACT_BODY_LIMIT+1)})));
   await assert.rejects(readBoundedJson(req(JSON.stringify({data:"a".repeat(CONTACT_BODY_LIMIT+1)}))));
   await assert.rejects(readBoundedJson(req("{")));
+});
+
+test("SMTP fallback only to verified Mailgun TLS endpoints and fixed DNA Levity addresses",()=>{
+  const smtp={TURNSTILE_SECRET_KEY:"fixture-secret",SMTP_HOST:"smtp.mailgun.org",SMTP_PORT:"587",SMTP_USER:"postmaster@mg.dnalevity.com",SMTP_PASS:"fixture-pass",SMTP_FROM:"DNA Levity <no-reply@dnalevity.com>"};
+  const cfg=readContactConfig(smtp); assert.ok(cfg?.transport==="smtp");
+  assert.equal(cfg.smtpPort,587); assert.equal(cfg.mailgunFrom,"no-reply@dnalevity.com");
+  const eu=readContactConfig({...smtp,SMTP_HOST:"smtp.eu.mailgun.org",SMTP_PORT:"465"});assert.ok(eu?.transport==="smtp");assert.equal(eu.smtpPort,465);
+  for(const bad of [{SMTP_HOST:"evil.test"},{SMTP_HOST:"smtp.mailgun.org.evil.test"},{SMTP_PORT:"25"},{SMTP_PASS:undefined},{SMTP_FROM:"victim@evil.test"},{SMTP_USER:"victim@evil.test"},{SMTP_FROM:"x@dnalevity.com\nBCC:evil@test.example"},{MAILGUN_API_KEY:"partial-config"}])
+    assert.equal(readContactConfig({...smtp,...bad}),null);
 });

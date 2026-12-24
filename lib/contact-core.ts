@@ -3,7 +3,10 @@ export const CONTACT_ORIGINS = new Set(["https://sevengateskabbalah.com", "https
 export const CONTACT_RECIPIENT = "me@dnalevity.com";
 export const CONTACT_BODY_LIMIT = 24 * 1024;
 export type Contact = Readonly<{name:string;email:string;subject:string;message:string;website:string;turnstileToken:string}>;
-type ContactConfig = Readonly<{turnstileSecret:string;mailgunKey:string;mailgunDomain:string;mailgunFrom:string;mailgunEndpoint:string}>;
+type ContactConfig = Readonly<{turnstileSecret:string;mailgunFrom:string}> & (
+  Readonly<{transport:"api";mailgunKey:string;mailgunDomain:string;mailgunEndpoint:string}> |
+  Readonly<{transport:"smtp";smtpHost:string;smtpPort:465|587;smtpUser:string;smtpPass:string}>
+);
 const forbiddenHeader = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 const forbiddenBody = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
 const domainPattern = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
@@ -30,6 +33,20 @@ export function parseContact(v: unknown): Contact | null {
 }
 export function readContactConfig(env: Record<string,string|undefined>): ContactConfig|null {
   const turnstileSecret=env.TURNSTILE_SECRET_KEY;
+  if (!turnstileSecret) return null;
+  if (!env.MAILGUN_API_KEY && !env.MAILGUN_DOMAIN && !env.MAILGUN_FROM_EMAIL) {
+    const smtpHost=env.SMTP_HOST, smtpPort=env.SMTP_PORT, smtpUser=env.SMTP_USER, smtpPass=env.SMTP_PASS;
+    const rawFrom=env.SMTP_FROM;
+    if (!smtpHost || !["smtp.mailgun.org","smtp.eu.mailgun.org"].includes(smtpHost) ||
+        (smtpPort!=="465" && smtpPort!=="587") || !validContactEmail(smtpUser) ||
+        !smtpPass || forbiddenHeader.test(smtpPass) || !rawFrom || forbiddenHeader.test(rawFrom)) return null;
+    // A trusted, fixed configured sender may be a bare address or name <address>.
+    const mailgunFrom=rawFrom.match(/^[^<>]*<([^<>]+)>$/)?.[1] || rawFrom;
+    if (!validContactEmail(mailgunFrom)) return null;
+    const withinDNA=(email:string)=>{const domain=email.split("@")[1].toLowerCase();return domain==="dnalevity.com" || domain.endsWith(".dnalevity.com");};
+    if (!withinDNA(mailgunFrom) || !withinDNA(smtpUser)) return null;
+    return {transport:"smtp",turnstileSecret,mailgunFrom,smtpHost,smtpPort:smtpPort==="465"?465:587,smtpUser,smtpPass};
+  }
   const mailgunKey=env.MAILGUN_API_KEY;
   const mailgunDomain=env.MAILGUN_DOMAIN;
   const mailgunFrom=env.MAILGUN_FROM_EMAIL;
@@ -41,7 +58,7 @@ export function readContactConfig(env: Record<string,string|undefined>): Contact
   const fromDomain=mailgunFrom.split("@")[1].toLowerCase();
   const configured=mailgunDomain.toLowerCase();
   if (!(fromDomain==="dnalevity.com" || fromDomain===configured) || !(configured==="dnalevity.com" || configured.endsWith(".dnalevity.com"))) return null;
-  return {turnstileSecret,mailgunKey,mailgunDomain,mailgunFrom,
+  return {transport:"api",turnstileSecret,mailgunKey,mailgunDomain,mailgunFrom,
     mailgunEndpoint:`https://api${region==="eu"?".eu":""}.mailgun.net/v3/${encodeURIComponent(mailgunDomain)}/messages`};
 }
 export function verifyTurnstileResult(v:unknown, origin:string, now=Date.now()):boolean {
