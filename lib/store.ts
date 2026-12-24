@@ -1,11 +1,12 @@
 import "server-only";
 import Stripe from "stripe";
 import { S3Client, HeadObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { head as blobHead, issueSignedToken, presignUrl, getDownloadUrl } from "@vercel/blob";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   ACCESS_SECONDS, CURRENCY, PRICE_CENTS, DOWNLOAD_TTL_SECONDS, SKU, TRACKS,
-  type StoreConfig, type TrackSlug, readStoreConfig, validSessionId, correctPrice,
-  canFulfill, verifiedSessionTotal, purchaseMetadata, validCheckoutUrl, verifiedMediaObject, PRIVATE_HEADERS,
+  type StoreConfig, type S3Delivery, type BlobDelivery, type TrackSlug, readStoreConfig, validSessionId, correctPrice,
+  canFulfill, verifiedSessionTotal, purchaseMetadata, validCheckoutUrl, verifiedMediaObject, verifiedBlobObject, validPrivateBlobUrl, PRIVATE_HEADERS,
 } from "./store-core";
 
 export { PRICE_CENTS, CURRENCY, TRACKS, ACCESS_SECONDS, PRIVATE_HEADERS };
@@ -17,7 +18,7 @@ function stripeClient(cfg: StoreConfig) {
   // Stripe SDK pins its latest supported API release, and uses the restricted server key.
   return new Stripe(cfg.stripeKey, { maxNetworkRetries: 2, timeout: 10_000 });
 }
-function objectClient(cfg: StoreConfig): S3Client {
+function objectClient(cfg: S3Delivery): S3Client {
   return new S3Client({
     region: cfg.region,
     endpoint: cfg.endpoint,
@@ -33,7 +34,18 @@ function objectClient(cfg: StoreConfig): S3Client {
 export function jsonPrivate(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: PRIVATE_HEADERS });
 }
+function blobOptions(cfg: BlobDelivery) {
+  return {storeId: cfg.blobStoreId, ...(cfg.blobToken ? {token:cfg.blobToken} : {})};
+}
+async function checkBlob(cfg: BlobDelivery, slug: TrackSlug): Promise<boolean> {
+  try {
+    return verifiedBlobObject(await blobHead(cfg.blobManifest[slug].pathname, blobOptions(cfg)), cfg, slug);
+  } catch { return false; }
+}
 async function validateStorage(cfg: StoreConfig): Promise<boolean> {
+  if (cfg.deliveryProvider === "vercel-blob") {
+    return (await Promise.all(TRACKS.map(({slug})=>checkBlob(cfg,slug)))).every(Boolean);
+  }
   const s3 = objectClient(cfg);
   try {
     const heads = await Promise.all(TRACKS.map(async ({ slug }) => {
@@ -112,6 +124,21 @@ export async function checkoutAccess(cfg: StoreConfig, sessionId: unknown): Prom
 /** Sign one private object only, after fresh payment/refund/entitlement check and authenticated HEAD. */
 export async function signDownload(cfg: StoreConfig, sessionId: unknown, track: TrackSlug): Promise<{url: string} | null> {
   if (await checkoutAccess(cfg, sessionId) !== "ready") return null;
+  if (cfg.deliveryProvider === "vercel-blob") {
+    try {
+      if (!await checkBlob(cfg, track)) return null;
+      const pathname = cfg.blobManifest[track].pathname;
+      const validUntil = Date.now() + DOWNLOAD_TTL_SECONDS * 1000;
+      const signedToken = await issueSignedToken({
+        ...blobOptions(cfg), pathname, operations:["get"], validUntil,
+      });
+      const {presignedUrl} = await presignUrl(signedToken, {
+        operation:"get", pathname, access:"private", validUntil, useCache:false,
+      });
+      if (!validPrivateBlobUrl(presignedUrl, cfg, track)) return null;
+      return {url: getDownloadUrl(presignedUrl)};
+    } catch { return null; }
+  }
   const s3 = objectClient(cfg);
   try {
     const head = await s3.send(new HeadObjectCommand({ Bucket: cfg.bucket, Key: cfg.objects[track] }));

@@ -16,6 +16,7 @@ export const TRACKS = [
 export type TrackSlug = (typeof TRACKS)[number]["slug"];
 export type StoreMode = "test" | "live";
 type Env = Record<string, string | undefined>;
+export type BlobMedia = Readonly<{ pathname: string; sha256: string; size: number; etag: string; durationSeconds: 5400 }>;
 export type StoreConfig = Readonly<{
   mode: StoreMode;
   taxEnabled: boolean;
@@ -25,6 +26,10 @@ export type StoreConfig = Readonly<{
   priceId: string;
   productId: string;
   release: string;
+}> & (S3Delivery | BlobDelivery);
+export type S3Delivery = Readonly<{
+  deliveryProvider: "s3";
+  release: string;
   bucket: string;
   region: string;
   endpoint?: string;
@@ -33,6 +38,13 @@ export type StoreConfig = Readonly<{
   secretAccessKey: string;
   sessionToken?: string;
   objects: Record<TrackSlug, string>;
+}>;
+export type BlobDelivery = Readonly<{
+  deliveryProvider: "vercel-blob";
+  release: string;
+  blobStoreId: string;
+  blobToken?: string;
+  blobManifest: Record<TrackSlug, BlobMedia>;
 }>;
 
 export function isTrackSlug(s: unknown): s is TrackSlug {
@@ -73,7 +85,6 @@ export function readStoreConfig(env: Env): StoreConfig | null {
   if (mode === "live" && (tax === undefined ||
       (tax === "true" && env.STRIPE_TAX_REGISTRATIONS_VERIFIED !== "true"))) return null;
   const origin = fixedOrigin(env.SITE_URL, mode);
-  const endpoint = privateEndpoint(env.S3_ENDPOINT, mode);
   const key = env.STRIPE_RESTRICTED_KEY;
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
   const priceId = env.STRIPE_PRICE_ID;
@@ -83,12 +94,25 @@ export function readStoreConfig(env: Env): StoreConfig | null {
   const region = env.S3_REGION;
   const accessKeyId = env.S3_ACCESS_KEY_ID;
   const secretAccessKey = env.S3_SECRET_ACCESS_KEY;
-  if (!origin || endpoint === null || !key?.startsWith(`rk_${mode}_`) ||
+  if (!origin || !key?.startsWith(`rk_${mode}_`) ||
       !webhookSecret?.startsWith("whsec_") ||
       !priceId || !/^price_[a-zA-Z0-9]+$/.test(priceId) ||
       !productId || !/^prod_[a-zA-Z0-9]+$/.test(productId) ||
-      !release || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(release) ||
-      !bucket || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
+      !release || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(release)) return null;
+  const base = { mode: mode as StoreMode, taxEnabled: tax === "true", origin, stripeKey: key, webhookSecret, priceId, productId, release };
+  const provider = env.DELIVERY_PROVIDER || "s3";
+  if (provider === "vercel-blob") {
+    const blobStoreId = env.BLOB_STORE_ID;
+    const blobToken = env.BLOB_READ_WRITE_TOKEN;
+    if (!blobStoreId || !/^store_[a-zA-Z0-9]+$/.test(blobStoreId) ||
+        (!blobToken && !env.VERCEL_OIDC_TOKEN && env.VERCEL !== "1")) return null;
+    const blobManifest = readBlobManifest(env.SEVEN_GATES_BLOB_MANIFEST_JSON, release);
+    if (!blobManifest) return null;
+    return {...base, deliveryProvider: "vercel-blob", blobStoreId, blobToken, blobManifest};
+  }
+  if (provider !== "s3") return null;
+  const endpoint = privateEndpoint(env.S3_ENDPOINT, mode);
+  if (endpoint === null || !bucket || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) ||
       !region || !/^[a-z0-9-]{1,40}$/.test(region) || !accessKeyId || !secretAccessKey) return null;
   let objectMap: unknown;
   try { objectMap = JSON.parse(env.SEVEN_GATES_OBJECTS_JSON || "null"); } catch { return null; }
@@ -99,12 +123,49 @@ export function readStoreConfig(env: Env): StoreConfig | null {
   const objects = Object.fromEntries(TRACKS.map((t) => [t.slug, raw[t.slug]])) as Record<TrackSlug, string>;
   if (new Set(Object.values(objects)).size !== TRACKS.length) return null;
   return {
-    mode, taxEnabled: tax === "true", origin, stripeKey: key, webhookSecret, priceId, productId, release,
+    ...base, deliveryProvider: "s3",
     bucket, region, endpoint: endpoint || undefined, forcePathStyle: env.S3_FORCE_PATH_STYLE === "true",
     accessKeyId, secretAccessKey, sessionToken: env.S3_SESSION_TOKEN || undefined, objects,
   };
 }
 
+/** Immutable release manifest produced only after operator verifies downloaded bytes. */
+export function readBlobManifest(json: string | undefined, release: string): Record<TrackSlug, BlobMedia> | null {
+  try {
+    const raw = JSON.parse(json || "null");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) || Object.keys(raw).length !== TRACKS.length) return null;
+    const seen = new Set<string>();
+    for (const {slug, title} of TRACKS) {
+      if (!Object.hasOwn(raw, slug)) return null;
+      const o = raw[slug];
+      if (!o || typeof o !== "object" || Array.isArray(o) ||
+          !/^[a-f0-9]{64}$/.test(o.sha256) || seen.has(o.sha256) ||
+          o.pathname !== `${release}/${o.sha256}/Seven-Gates-${title}-90-Minute.mp3` ||
+          !Number.isSafeInteger(o.size) || o.size < 20_000_000 ||
+          typeof o.etag !== "string" || !o.etag || o.etag.length > 256 || /[\r\n]/.test(o.etag) ||
+          o.durationSeconds !== 5400) return null;
+      seen.add(o.sha256);
+    }
+    return raw;
+  } catch { return null; }
+}
+export function validPrivateBlobUrl(url: string, cfg: BlobDelivery, track: TrackSlug): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && !u.hash &&
+      u.hostname === `${cfg.blobStoreId.slice(6).toLowerCase()}.private.blob.vercel-storage.com` &&
+      u.pathname === "/" + cfg.blobManifest[track].pathname;
+  } catch { return false; }
+}
+/** HEAD validates immutable content-addressed path + pinned provider ETag/size;
+ * actual byte SHA-256 must be computed from downloaded content during operator acceptance. */
+export function verifiedBlobObject(head: { size: number; contentType: string; pathname: string; etag: string; url: string; expiresAt?: Date },
+    cfg: BlobDelivery, track: TrackSlug): boolean {
+  const m = cfg.blobManifest[track];
+  return head.size === m.size && head.etag === m.etag && head.pathname === m.pathname &&
+    head.contentType?.split(";")[0].trim().toLowerCase() === "audio/mpeg" &&
+    !head.expiresAt && validPrivateBlobUrl(head.url, cfg, track) && !new URL(head.url).search;
+}
 export function sameOrigin(origin: string | null, expected: string): boolean {
   return origin !== null && origin === expected;
 }

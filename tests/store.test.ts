@@ -4,7 +4,7 @@ import {
   ACCESS_SECONDS, PRICE_CENTS, CURRENCY, SKU, TRACKS,
   readStoreConfig, canFulfill, correctPrice, correctLineItems, fulfillmentEvent,
   verifiedMediaObject, sameOrigin, validCheckoutUrl, validIdempotencyKey, validSessionId,
-  purchaseMetadata,
+  purchaseMetadata, readBlobManifest, verifiedBlobObject, validPrivateBlobUrl,
 } from "../lib/store-core";
 
 const NOW = 1_800_000_000;
@@ -199,4 +199,32 @@ test("exclusive Stripe automatic tax: exact base price, completed tax, consisten
   assert.equal(checkTax({...taxSession,amount_total:PRICE_CENTS,
     total_details:{amount_discount:0,amount_shipping:null,amount_tax:0},payment_intent:intent},
     [{...taxLine,amount_tax:0,amount_total:PRICE_CENTS}]),true);
+});
+
+test("Blob provider requires pinned seven-object manifest, private store ID and authentication",()=>{
+  const manifest=Object.fromEntries(TRACKS.map(({slug,title},i)=>{
+    const sha256=(i+1).toString(16).repeat(64);
+    return [slug,{sha256,pathname:`${cfg.release}/${sha256}/Seven-Gates-${title}-90-Minute.mp3`,size:129600000+i,etag:`"fixture-${i}"`,durationSeconds:5400}];
+  }));
+  const blobEnv={...env,DELIVERY_PROVIDER:"vercel-blob",BLOB_STORE_ID:"store_Fixture123",
+    BLOB_READ_WRITE_TOKEN:"fixture-token",SEVEN_GATES_BLOB_MANIFEST_JSON:JSON.stringify(manifest),
+    S3_BUCKET:undefined,S3_ACCESS_KEY_ID:undefined,S3_SECRET_ACCESS_KEY:undefined,SEVEN_GATES_OBJECTS_JSON:undefined};
+  const blobCfg=readStoreConfig(blobEnv);
+  assert.ok(blobCfg?.deliveryProvider==="vercel-blob");
+  assert.equal(readStoreConfig({...blobEnv,BLOB_READ_WRITE_TOKEN:undefined}),null);
+  assert.equal(readStoreConfig({...blobEnv,BLOB_STORE_ID:undefined}),null);
+  assert.equal(readStoreConfig({...blobEnv,DELIVERY_PROVIDER:"unknown"}),null);
+  const m=manifest.chesed;
+  for(const patch of [{pathname:"../bad.mp3"},{sha256:"invalid"},{sha256:manifest.hod.sha256},{size:1},{etag:""},{durationSeconds:100}]){
+    assert.equal(readBlobManifest(JSON.stringify({...manifest,chesed:{...m,...patch}}),cfg.release),null);
+  }
+  const {size,etag,pathname}=m;
+  const url=`https://fixture123.private.blob.vercel-storage.com/${pathname}`;
+  const head={size,etag,pathname,url,contentType:"audio/mpeg"};
+  assert.equal(verifiedBlobObject(head,blobCfg,"chesed"),true);
+  for(const bad of [{size:size+1},{etag:"changed"},{pathname:"else.mp3"},{contentType:"audio/wav"},{expiresAt:new Date()},{url:url.replace(".private.",".public.")},{url:url.replace("fixture123","wrongstore")},{url:url+"?token=1"}]){
+    assert.equal(verifiedBlobObject({...head,...bad},blobCfg,"chesed"),false);
+  }
+  assert.equal(validPrivateBlobUrl(url+"?vercel-blob-signature=fixture",blobCfg,"chesed"),true);
+  assert.equal(validPrivateBlobUrl(url+"?vercel-blob-signature=fixture",blobCfg,"gevurah"),false);
 });
