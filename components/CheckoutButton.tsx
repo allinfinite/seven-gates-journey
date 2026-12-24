@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 type StoreStatus = 'checking' | 'available' | 'unavailable';
 export default function CheckoutButton() {
   const [status, setStatus] = useState<StoreStatus>('checking');
+  const [hostedUrl, setHostedUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [testMode, setTestMode] = useState(false);
   const [error, setError] = useState('');
@@ -22,6 +23,9 @@ export default function CheckoutButton() {
         if (!control.signal.aborted) {
           setStatus(response.ok && data.available === true && data.priceCents === 7200 && data.currency === 'usd' ? 'available' : 'unavailable');
           setTestMode(data.testMode === true);
+          if (typeof data.hostedUrl === 'string') {
+            try { const url = new URL(data.hostedUrl); if (url.protocol === 'https:' && url.hostname === 'buy.stripe.com') setHostedUrl(url.href); } catch { /* fail closed */ }
+          }
         }
       } catch {
         if (!control.signal.aborted) setStatus('unavailable');
@@ -32,6 +36,7 @@ export default function CheckoutButton() {
 
   async function beginCheckout() {
     if (status !== 'available' || inProgress.current) return;
+    if (hostedUrl) { window.location.assign(hostedUrl); return; }
     inProgress.current = true;
     setBusy(true);
     setError('');
@@ -67,8 +72,8 @@ export default function CheckoutButton() {
         <span aria-hidden="true">{available ? '↗' : '·'}</span>
       </button>
       <p className="checkout-note" aria-live="polite">
-        {available ? (testMode ? 'Test mode only — no real payment or purchase.' : 'One-time payment · Applicable taxes shown at secure checkout') :
-          status === 'unavailable' ? <>The collection is being prepared for release. No payments are being accepted right now. <a href="mailto:me@dnalevity.com?subject=Seven%20Gates%20availability">Ask about availability.</a></> :
+        {available ? (testMode ? 'Test mode only — no real payment or purchase.' : hostedUrl ? 'Secure checkout on Stripe · Private download links by email' : 'One-time payment · Applicable taxes shown at secure checkout') :
+          status === 'unavailable' ? <>The collection is being prepared for release. No payments are being accepted right now. <a href="https://www.dnalevity.com/">Ask about availability.</a></> :
           'Checking whether checkout is ready.'}
       </p>
       {error && <p className="checkout-error" role="alert">{error}</p>}

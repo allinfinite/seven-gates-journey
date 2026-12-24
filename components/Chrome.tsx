@@ -28,7 +28,7 @@ export function Footer() {
     <div className="footer-main shell">
       <div className="footer-brand"><Brand/><p>Seven pathways into a more considered life.</p></div>
       <div><span className="eyebrow">Explore</span><a href="/#gates">The seven gates</a><a href="/#experience">The experience</a><a href="/#purchase">The collection</a></div>
-      <div><span className="eyebrow">Support &amp; policies</span><a href="mailto:me@dnalevity.com">Contact Daniel</a><Link href="/terms">Terms</Link><Link href="/refund">Refund policy</Link><Link href="/privacy">Privacy</Link></div>
+      <div><span className="eyebrow">Support &amp; policies</span><a href="https://www.dnalevity.com/">Contact Daniel</a><Link href="/terms">Terms</Link><Link href="/refund">Refund policy</Link><Link href="/privacy">Privacy</Link></div>
     </div>
     <div className="footer-bottom shell"><p>© {new Date().getFullYear()} Daniel Levy · Seven Gates</p><p>Created with care. Rooted in Jewish tradition.</p></div>
   </footer>;

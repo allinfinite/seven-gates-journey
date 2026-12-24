@@ -27,8 +27,8 @@ const faq = [
   ['Do I need a background in Kabbalah or Hebrew?', 'No. The English guidance introduces each quality, and the sung Hebrew prayers are accompanied by context or interpretation. The journey is inspired by Jewish tradition, and you are welcome to listen contemplatively without participating in the prayers.'],
   ['How do I listen?', 'Find a comfortable, quiet place. Choose a gate that speaks to what you are exploring, or listen to all seven in order. You can pause and return whenever you wish. Please do not listen during driving or activities requiring your full attention.'],
   ['Is this a religious service or therapy?', 'No. The collection is a devotional and contemplative creative work. Listening does not fulfill formal prayer obligations and is not medical treatment, a promise of healing, or a substitute for professional care.'],
-  ['How does the digital purchase work?', 'When checkout is available, one secure payment of $72 USD plus any applicable taxes unlocks the seven downloadable MP3 journeys. Save the files to your computer or phone and listen in a compatible audio player. Download access is provided after payment confirmation.'],
-  ['What if I have a download problem or a question?', 'Contact Daniel at me@dnalevity.com for help with order or access questions. Read the terms and refund policy before purchasing.'],
+  ['How does the digital purchase work?', 'When checkout is available, one secure payment of $72 USD plus any applicable taxes unlocks the seven downloadable MP3 journeys. Save the files to your computer or phone and listen in a compatible audio player. Your private download links are sent by email after payment confirmation.'],
+  ['What if I have a download problem or a question?', 'Connect with Daniel through his website, DNA Levity, for help with order or access questions. Read the terms and refund policy before purchasing.'],
 ] as const;
 
 export default function Home() {
@@ -76,7 +76,7 @@ export default function Home() {
       </section>
       <section className="creator-section shell">
         <div className="section-heading"><p className="eyebrow"><span className="eyebrow-line"/> The creator</p><h2>Created by<br/><em>Daniel Levy.</em></h2></div>
-        <div><p className="lead">Seven Gates is a creative exploration of Jewish contemplative practice, traditional music and the cultivation of character.</p><p>Daniel shaped the sequence, musical direction and guided reflections into a unified collection, using AI-assisted narration and music production alongside score-based musical study, careful editing and listening review.</p><p>The seven gates are a thematic interpretation of the sefirot, not a claim to teach an authoritative Kabbalistic practice or replace personal religious guidance.</p><a className="text-link" href="mailto:me@dnalevity.com">Connect with Daniel <span aria-hidden="true">↗</span></a></div>
+        <div><p className="lead">Seven Gates is a creative exploration of Jewish contemplative practice, traditional music and the cultivation of character.</p><p>Daniel shaped the sequence, musical direction and guided reflections into a unified collection, using AI-assisted narration and music production alongside score-based musical study, careful editing and listening review.</p><p>The seven gates are a thematic interpretation of the sefirot, not a claim to teach an authoritative Kabbalistic practice or replace personal religious guidance.</p><a className="text-link" href="https://www.dnalevity.com/">Connect with Daniel <span aria-hidden="true">↗</span></a></div>
       </section>
       <section className="listening-section">
         <div className="shell"><div className="section-heading centered"><p className="eyebrow">Your listening practice</p><h2>Set aside a little <em>space.</em></h2></div>
