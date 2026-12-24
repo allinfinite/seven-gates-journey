@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import {PRIVATE_HEADERS} from "../../../../lib/store-core";
-import {readHostedFulfillmentConfig} from "../../../../lib/hosted-fulfillment-core";
+import {readHostedFulfillmentConfig,eligibleHostedOrder,orderHash} from "../../../../lib/hosted-fulfillment-core";
 import {fulfillHostedOrder} from "../../../../lib/hosted-fulfillment";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -29,6 +29,8 @@ export async function POST(request:Request){
     event=Stripe.webhooks.constructEvent(Buffer.concat(chunks),sig,cfg.secret);
   }catch{return reply(false,400);}
   if(event.livemode!==true)return reply(false,400);
+  const order=eligibleHostedOrder(event,cfg.linkId);
   const result=await fulfillHostedOrder(event,cfg);
+  if(order) console.info(JSON.stringify({type:"seven_gates_delivery",orderRef:orderHash(order.sessionId).slice(0,16),state:result}));
   return result==="retry"?reply(false,503):reply(true,200);
 }
