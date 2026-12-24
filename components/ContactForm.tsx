@@ -20,7 +20,7 @@ declare global {
 
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
 
-export default function ContactForm() {
+export default function ContactForm({ reservation = false }: { reservation?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const sending = useRef(false);
@@ -87,7 +87,7 @@ export default function ContactForm() {
       }
       form.current?.reset();
       setSent(true);
-      setNotice('Thank you. Your message has been sent.');
+      setNotice(reservation ? 'You’re on the list! We’ll email you when the revised collection is ready. No payment has been taken.' : 'Thank you. Your message has been sent.');
     } catch (error) {
       setNotice(error instanceof Error && error.message !== 'Failed to fetch' ? error.message : 'Your message could not be sent. Please try again.');
     } finally {
@@ -97,16 +97,21 @@ export default function ContactForm() {
     }
   }
 
-  return <form ref={form} className="contact-form" onSubmit={submit}>
+  return <form ref={form} className={reservation ? "contact-form reservation-form" : "contact-form"} onSubmit={submit}>
     <fieldset disabled={busy || !siteKey}>
       <div className="contact-fields">
         <label>Your name <input name="name" autoComplete="name" required maxLength={100}/></label>
         <label>Email address <input name="email" autoComplete="email" type="email" required maxLength={254}/></label>
       </div>
-      <label>Subject <input name="subject" required maxLength={150} placeholder="What’s on your mind?"/></label>
-      <label>Message <textarea name="message" required rows={5} maxLength={4000} placeholder="Share your question or reflection…"/></label>
+      {reservation ? <>
+        <input name="subject" type="hidden" value="Free reservation — Seven Gates" />
+        <input name="message" type="hidden" value="I would like to reserve a copy of Seven Gates and receive an email when the revised collection is available to purchase. No payment or purchase commitment." />
+      </> : <>
+        <label>Subject <input name="subject" required maxLength={150} placeholder="What’s on your mind?"/></label>
+        <label>Message <textarea name="message" required rows={5} maxLength={4000} placeholder="Share your question or reflection…"/></label>
+      </>}
       <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty <input name="website" tabIndex={-1} autoComplete="off"/></label></div>
-      <p className="contact-small">Please do not include payment credentials or sensitive personal information.</p>
+      {!reservation && <p className="contact-small">Please do not include payment credentials or sensitive personal information.</p>}
     </fieldset>
     {siteKey ? <>
       <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setCaptchaError('Verification could not load. Please reload this page.')}/>
@@ -114,8 +119,8 @@ export default function ContactForm() {
       {captchaError && <p className="contact-error" role="alert">{captchaError} {widget.current !== null && <button type="button" className="verification-retry" onClick={reset}>Retry verification</button>}</p>}
       {!ready && !captchaError && <p className="contact-small" role="status">Loading secure verification…</p>}
     </> : <p className="contact-error" role="status">The contact form is temporarily unavailable. Please return later.</p>}
-    <button className="button button-gold contact-submit" disabled={!siteKey || !token || busy} aria-busy={busy} type="submit">{busy ? 'Sending your message…' : 'Send message'} <span aria-hidden="true">↗</span></button>
+    <button className="button button-gold contact-submit" disabled={!siteKey || !token || busy} aria-busy={busy} type="submit">{busy ? (reservation ? 'Saving your reservation…' : 'Sending your message…') : reservation ? 'Reserve my copy for free' : 'Send message'} <span aria-hidden="true">↗</span></button>
     {notice && <p className={sent ? 'contact-success' : 'contact-error'} role={sent ? 'status' : 'alert'}>{notice}</p>}
-    <p className="contact-small">By submitting this form, you agree that we may use your details to respond to your inquiry. <a href="/privacy">Privacy policy.</a></p>
+    <p className="contact-small">{reservation ? "By reserving, you agree to receive an email when the collection is released. No payment now, no obligation to buy." : "By submitting this form, you agree that we may use your details to respond to your inquiry."} <a href="/privacy">Privacy policy.</a></p>
   </form>;
 }

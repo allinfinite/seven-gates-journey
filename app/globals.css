@@ -40,3 +40,11 @@
 @media(max-width:860px){.site-header nav a.nav-contact{display:inline-flex}.contact-grid{grid-template-columns:1fr;gap:36px}.contact-page{padding:55px 0 75px}.contact-intro{padding-top:0}.contact-intro>p:not(.eyebrow){max-width:630px}.contact-guidance{display:none}.contact-signature{margin-bottom:0}}
 @media(max-width:520px){.header-inner{gap:12px;padding-inline:18px}.site-header nav{gap:12px;font-size:.73rem}.header-cta{padding:8px 9px}.contact-fields{grid-template-columns:1fr;gap:0}.contact-page{padding:42px 0 60px}.contact-card{padding:23px 19px}.contact-intro h1{font-size:3.5rem}.contact-card h2{font-size:2.4rem}}
 @media(max-width:340px){.header-inner{gap:7px;padding-inline:12px}.site-header nav{gap:9px}.brand>span{font-size:.62rem}.brand-mark{width:30px;height:30px}.header-cta{padding-inline:7px}.contact-card{padding:20px 15px}}
+
+/* Free reservation uses the same verified contact transport and form controls. */
+.reservation-intro{color:var(--gold-bright);margin:15px 0 20px!important}
+.reservation-form{text-align:left}
+.reservation-form .contact-fields{grid-template-columns:minmax(0,1fr);gap:0}
+.reservation-form .contact-form input{min-width:0}
+.reservation-form .contact-submit{justify-content:center;gap:10px;text-align:center}
+.reservation-form .contact-small{text-align:center}

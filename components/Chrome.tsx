@@ -18,7 +18,7 @@ export function Header() {
         <a href="/#gates">The gates</a>
         <a href="/#experience">The experience</a>
         <Link href="/contact" className="nav-contact">Contact</Link>
-        <a href="/#purchase" className="header-cta">The collection <span aria-hidden="true">↗</span></a>
+        <a href="/#purchase" className="header-cta">Reserve a copy <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>;

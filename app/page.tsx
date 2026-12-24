@@ -1,5 +1,5 @@
 import { productJsonLd } from "@/lib/seo";
-import CheckoutButton from '@/components/CheckoutButton';
+import ContactForm from '@/components/ContactForm';
 import { Header, Footer } from '@/components/Chrome';
 
 const gates = [
@@ -24,11 +24,11 @@ function GateGlyph({ kind }: {kind: typeof gates[number]['glyph']}) {
   </svg>;
 }
 const faq = [
-  ['What does the collection include?', 'Seven complete 90-minute audio journeys in the order Chesed, Gevurah, Tiferet, Netzach, Hod, Yesod and Malchut. Together they offer ten and a half hours of listening. Your purchase is for the complete digital collection, not a subscription.'],
+  ['What does the collection include?', 'The planned collection brings together seven 90-minute audio journeys in the order Chesed, Gevurah, Tiferet, Netzach, Hod, Yesod and Malchut. Together they offer ten and a half hours of listening. At release, the complete digital collection will be available as a one-time purchase, not a subscription.'],
   ['Do I need a background in Kabbalah or Hebrew?', 'No. The English guidance introduces each quality, and the sung Hebrew prayers are accompanied by context or interpretation. The journey is inspired by Jewish tradition, and you are welcome to listen contemplatively without participating in the prayers.'],
   ['How do I listen?', 'Find a comfortable, quiet place. Choose a gate that speaks to what you are exploring, or listen to all seven in order. You can pause and return whenever you wish. Please do not listen during driving or activities requiring your full attention.'],
   ['Is this a religious service or therapy?', 'No. The collection is a devotional and contemplative creative work. Listening does not fulfill formal prayer obligations and is not medical treatment, a promise of healing, or a substitute for professional care.'],
-  ['How does the digital purchase work?', 'When checkout is available, one secure payment of $72 USD plus any applicable taxes unlocks the seven downloadable MP3 journeys. Save the files to your computer or phone and listen in a compatible audio player. Your private download links are sent by email after payment confirmation.'],
+  ['How does the free reservation work?', 'Reserve a copy with your name and email. We will let you know when the revised collection is ready. No payment or commitment is required now. At release, you may choose to purchase the collection for $72 USD plus applicable taxes and receive private download links by email.'],
   ['What if I have a download problem or a question?', 'Use the contact form for questions about your order, download links or the collection. Read the terms and refund policy before purchasing.'],
 ] as const;
 
@@ -42,14 +42,14 @@ export default function Home() {
         <div className="hero-art" aria-hidden="true"/><div className="hero-scrim" aria-hidden="true"/>
         <div className="hero-content shell">
           <div className="hero-text">
-            <p className="eyebrow hero-eyebrow"><span className="eyebrow-line"/> The complete contemplative collection</p>
+            <p className="eyebrow hero-eyebrow"><span className="eyebrow-line"/> The contemplative collection · In development</p>
             <p className="hero-hebrew" lang="he" dir="rtl">שבעה שערים</p>
             <h1 id="hero-title">Seven gates.<br/><em>One journey inward.</em></h1>
             <p className="hero-description">An immersive guided journey through the seven emotional qualities of Kabbalah, carried by Jewish prayer, orchestral music and spacious contemplation.</p>
-            <div className="hero-actions"><a className="button button-gold" href="#purchase">Discover the collection <span aria-hidden="true">↗</span></a><a className="text-link" href="#gates">Explore the seven gates <span aria-hidden="true">↓</span></a></div>
+            <div className="hero-actions"><a className="button button-gold" href="#purchase">Reserve your copy <span aria-hidden="true">↗</span></a><a className="text-link" href="#gates">Explore the seven gates <span aria-hidden="true">↓</span></a></div>
           </div>
           <div className="hero-index" aria-hidden="true"><span>01 — 07</span><div className="index-line"/><span>דרך הלב</span></div>
-          <div className="hero-stats" aria-label="Collection details"><div><strong>7</strong><span>Complete journeys</span></div><div><strong>90<span className="metric-unit"> min</span></strong><span>Each journey</span></div><div><strong>10½<span className="metric-unit"> hrs</span></strong><span>Total listening</span></div><div><strong>$72</strong><span>One-time purchase + tax</span></div></div>
+          <div className="hero-stats" aria-label="Collection details"><div><strong>7</strong><span>Complete journeys</span></div><div><strong>90<span className="metric-unit"> min</span></strong><span>Each journey</span></div><div><strong>10½<span className="metric-unit"> hrs</span></strong><span>Total listening</span></div><div><strong>$72</strong><span>At release + tax</span></div></div>
         </div>
       </section>
       <section className="intro shell" id="experience">
@@ -87,8 +87,8 @@ export default function Home() {
       </section>
       <section className="purchase-section" id="purchase">
         <div className="shell purchase-card">
-          <div className="purchase-info"><p className="eyebrow"><span className="eyebrow-line"/> The complete collection</p><h2>All seven gates.<br/><em>Yours to explore.</em></h2><p>One digital collection of seven immersive 90-minute journeys. Download to the device of your choice and return to the music and reflections at your own pace.</p><ul className="purchase-includes"><li>Seven distinct 90-minute journeys</li><li>10½ hours of music and guided contemplation</li><li>High-quality MP3 audio with chapter markers</li><li>One payment, no recurring subscription</li></ul></div>
-          <div className="purchase-offer"><div className="offer-label">THE FULL DIGITAL COLLECTION</div><div className="price">$72<span> USD</span></div><p>One-time purchase · Plus applicable taxes at checkout</p><CheckoutButton/><p className="offer-terms">By purchasing, you agree to our <a href="/terms">terms</a> and <a href="/refund">refund policy</a>.</p></div>
+          <div className="purchase-info"><p className="eyebrow"><span className="eyebrow-line"/> The complete collection</p><h2>All seven gates.<br/><em>Yours to explore.</em></h2><p>We’re refining the seven journeys to deepen their connection to Jewish sources, prayer and contemplative practice. Reserve a copy now, and we’ll let you know when the revised collection is ready.</p><ul className="purchase-includes"><li>Seven distinct 90-minute journeys</li><li>10½ hours of music and guided contemplation</li><li>High-quality MP3 audio with chapter markers</li><li>One payment, no recurring subscription</li></ul></div>
+          <div className="purchase-offer"><div className="offer-label">FREE PRE-ORDER RESERVATION</div><div className="price">$72<span> USD</span></div><p>One-time purchase at release · Plus applicable taxes</p><p className="reservation-intro">No charge today. Be notified when Seven Gates is ready.</p><ContactForm reservation/><p className="offer-terms">Questions? <a href="/contact">Contact Daniel.</a></p></div>
         </div>
       </section>
       <section id="faq" className="faq-section shell">
