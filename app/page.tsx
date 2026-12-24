@@ -1,3 +1,4 @@
+import { productJsonLd } from "@/lib/seo";
 import CheckoutButton from '@/components/CheckoutButton';
 import { Header, Footer } from '@/components/Chrome';
 
@@ -33,6 +34,7 @@ const faq = [
 
 export default function Home() {
   return <>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd()).replace(/</g, "\\u003c") }} />
     <a className="skip-link" href="#main">Skip to content</a>
     <Header/>
     <main id="main">
@@ -56,7 +58,7 @@ export default function Home() {
       </section>
       <section id="gates" className="gates-section">
         <div className="shell">
-          <div className="section-heading centered"><p className="eyebrow centered-eyebrow">The seven lower sefirot · שבע ספירות</p><h2>Seven qualities.<br/><em>Seven distinct experiences.</em></h2><p>Begin with the first gate and move in sequence, or choose the one that meets you where you are.</p></div>
+          <div className="section-heading centered"><p className="eyebrow centered-eyebrow">The seven lower sefirot · <span lang="he" dir="rtl">שבע ספירות</span></p><h2>Seven qualities.<br/><em>Seven distinct experiences.</em></h2><p>Begin with the first gate and move in sequence, or choose the one that meets you where you are.</p></div>
           <div className="atlas" role="img" aria-label="A symbolic visual atlas of seven luminous gates, each a stage of contemplation"><div className="atlas-line"/><div className="atlas-label"><span>THE SEVEN GATES</span><span lang="he" dir="rtl">שבעה שערים</span></div></div>
           <ol className="gate-list">
             {gates.map((gate,index) => <li key={gate.name} className="gate-card" style={{'--gate-accent':gate.accent} as React.CSSProperties}>

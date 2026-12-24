@@ -1,12 +1,9 @@
-import type { Metadata } from 'next';
+import { publicMetadata } from "@/lib/seo";
 import Link from 'next/link';
 import { Header, Footer } from '@/components/Chrome';
 import ContactForm from '@/components/ContactForm';
 
-export const metadata: Metadata = {
-  title: 'Contact',
-  description: 'Get in touch about the Seven Gates guided audio collection, your order, or your listening experience.',
-};
+export const metadata = publicMetadata("/contact", "Contact", "Contact Daniel Levy about the Seven Gates Kabbalah audio collection, download support or questions about your order.");
 
 export default function Contact() {
   return <>
